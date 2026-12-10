@@ -1,0 +1,30 @@
+#ifndef TAG_BRIDGE_H
+#define TAG_BRIDGE_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/// Opaque handle to an opened audio file.
+typedef struct TBFile TBFile;
+
+/// Opens a file for tag reading/writing. Returns NULL when the format is not supported or the file is unreadable.
+TBFile *_Nullable tb_open(const char *_Nonnull path);
+void tb_close(TBFile *_Nullable file);
+
+/// Number of values stored under a property key (ARTIST, TITLE, GENRE, ALBUMARTIST...).
+int tb_value_count(TBFile *_Nonnull file, const char *_Nonnull key);
+/// UTF-8 value; free it with tb_free_string.
+char *_Nullable tb_value(TBFile *_Nonnull file, const char *_Nonnull key, int index);
+void tb_free_string(char *_Nullable s);
+
+/// Replaces all values of a key (count == 0 removes the key). Returns 1 on success.
+int tb_set_values(TBFile *_Nonnull file, const char *_Nonnull key, const char *_Nonnull const *_Nullable values, int count);
+/// Writes changes to disk. Returns 1 on success.
+int tb_save(TBFile *_Nonnull file);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
