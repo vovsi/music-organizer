@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds dist/MusicOrganizer.app and dist/MusicOrganizer.zip.
+# Builds "dist/Music Organizer.app" and dist/MusicOrganizer.zip.
 # Version: 1.0.<number of commits>, so a local build and the CI release of the same commit match.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,7 +16,7 @@ fi
 swift build -c release --product MusicOrganizer
 BIN="$(swift build -c release --show-bin-path)/MusicOrganizer"
 
-APP=dist/MusicOrganizer.app
+APP="dist/Music Organizer.app"
 rm -rf dist
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/MusicOrganizer"

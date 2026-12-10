@@ -1,5 +1,7 @@
 # Music Organizer
 
+<img src="Support/AppIcon.png" width="128" alt="Music Organizer icon">
+
 macOS app (13+) that tidies the tags of downloaded songs. English by default, Russian in Settings.
 
 ## Operations
@@ -20,10 +22,10 @@ Every push to `main` runs `.github/workflows/release.yml`. The workflow tests an
 
 ## First install
 
-Download `MusicOrganizer.zip` from [Releases](https://github.com/vovsi/music-organizer/releases), unzip it and move the app to `/Applications`. The app has an ad-hoc signature, not a Developer ID, so the first launch is blocked: open **System Settings → Privacy & Security → Open Anyway**, or run:
+Download `MusicOrganizer.zip` from [Releases](https://github.com/vovsi/music-organizer/releases), unzip it and move `Music Organizer.app` to `/Applications`. The app has an ad-hoc signature, not a Developer ID, so the first launch is blocked: open **System Settings → Privacy & Security → Open Anyway**, or run:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/MusicOrganizer.app"
+xattr -dr com.apple.quarantine "/Applications/Music Organizer.app"
 ```
 
 Later updates are installed by the app itself and need no extra step.
@@ -34,7 +36,7 @@ Later updates are installed by the app itself and need no extra step.
 scripts/build-app.sh
 ```
 
-This produces `dist/MusicOrganizer.app` and `dist/MusicOrganizer.zip`. Tags are read and written with [TagLib](https://taglib.org) (`sbooth/CXXTagLib`).
+This produces `dist/Music Organizer.app` and `dist/MusicOrganizer.zip`. Tags are read and written with [TagLib](https://taglib.org) (`sbooth/CXXTagLib`).
 
 The Command Line Tools have no SwiftUI macro plugins for the macOS 27 SDK, so the script then builds against the newest MacOSX26.x SDK. To run the tests with the Command Line Tools only:
 

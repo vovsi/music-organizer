@@ -126,23 +126,29 @@ final class Updater: ObservableObject {
             guard fm.isWritableFile(atPath: target.deletingLastPathComponent().path) else {
                 throw CocoaError(.fileWriteNoPermission)
             }
+            // The new bundle keeps its own file name, so a renamed app replaces the old one.
+            let dest = target.deletingLastPathComponent().appendingPathComponent(app.lastPathComponent)
             let script = work.appendingPathComponent("install.sh")
             try """
             #!/bin/sh
-            # $1 = pid to wait for, $2 = installed app, $3 = new app
+            # $1 = pid to wait for, $2 = installed app, $3 = new app, $4 = where to install it
             while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+            OPEN="$2"
             rm -rf "$2.old"
-            if mv "$2" "$2.old" && /usr/bin/ditto "$3" "$2"; then
-              rm -rf "$2.old"
-            else
-              rm -rf "$2"; mv "$2.old" "$2"
+            if mv "$2" "$2.old"; then
+              [ "$4" != "$2" ] && rm -rf "$4"
+              if /usr/bin/ditto "$3" "$4"; then
+                rm -rf "$2.old"; OPEN="$4"
+              else
+                rm -rf "$4"; mv "$2.old" "$2"
+              fi
             fi
-            /usr/bin/xattr -dr com.apple.quarantine "$2" 2>/dev/null
-            /usr/bin/open "$2"
+            /usr/bin/xattr -dr com.apple.quarantine "$OPEN" 2>/dev/null
+            /usr/bin/open "$OPEN"
             """.write(to: script, atomically: true, encoding: .utf8)
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/bin/sh")
-            p.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), target.path, app.path]
+            p.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), target.path, app.path, dest.path]
             try p.run()
             NSApp.terminate(nil)
         } catch {
