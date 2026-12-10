@@ -1,0 +1,53 @@
+import Foundation
+
+public enum OperationKind: String, CaseIterable, Codable, Sendable {
+    /// Order matters: names first (artists are needed for genres), genres last.
+    case names, artists, genres
+}
+
+public enum StepKind: String, Sendable {
+    case readingTags, lookingUp, writing, waitingReview
+}
+
+public enum LogKind: String, Sendable {
+    case changed, skipped, error
+}
+
+public struct LogEntry: Identifiable, Sendable {
+    public let id = UUID()
+    public let operation: OperationKind
+    public let kind: LogKind
+    public let path: String
+    public let message: String
+}
+
+/// Stat counters, localized in the UI by raw value.
+public enum StatKey: String, CaseIterable, Sendable {
+    case unchanged, mapped, library, online, notFound
+    case filled, noArtistInName, noTagSupport
+    case groups, rewritten
+    case readError, writeError
+}
+
+/// Receives progress from operations. Implementations must be thread-safe.
+public protocol ProgressReporter: AnyObject, Sendable {
+    func begin(_ op: OperationKind, step: StepKind, total: Int)
+    func advance(file: URL)
+    func count(_ op: OperationKind, _ key: StatKey)
+    func log(_ entry: LogEntry)
+}
+
+public struct RunOptions: Sendable {
+    public var dryRun: Bool
+    public var online: Bool
+    public var artists: ArtistNormalizerOptions
+
+    public init(dryRun: Bool, online: Bool, artists: ArtistNormalizerOptions) {
+        self.dryRun = dryRun
+        self.online = online
+        self.artists = artists
+    }
+}
+
+/// Lets the user confirm artist groups; nil = skip writing.
+public typealias ArtistReview = @Sendable ([ArtistGroup]) async -> [ArtistGroup]?
