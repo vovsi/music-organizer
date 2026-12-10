@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Test
+        run: swift test
+
+      - name: Build app
+        run: scripts/build-app.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BUILD=$(git rev-list --count HEAD)
+          TAG="v1.0.$BUILD"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already released"
+            exit 0
+          fi
+          git log -1 --pretty=%B > notes.txt
+          gh release create "$TAG" dist/MusicOrganizer.zip --title "Music Organizer 1.0.$BUILD" --notes-file notes.txt --target "$GITHUB_SHA"

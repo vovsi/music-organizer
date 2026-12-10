@@ -4,7 +4,7 @@ public enum Operations {
 
     // MARK: 1. Artist/title from file name (name_tool.py)
 
-    public static func fillNames(files: [URL], options: RunOptions, reporter r: ProgressReporter) async {
+    public static func fillNames(files: [URL], options: RunOptions, reporter r: OperationReporter) async {
         let op = OperationKind.names
         r.begin(op, step: .writing, total: files.count)
         for url in files {
@@ -58,7 +58,7 @@ public enum Operations {
 
     // MARK: 2. One spelling per artist
 
-    public static func normalizeArtists(files: [URL], options: RunOptions, reporter r: ProgressReporter,
+    public static func normalizeArtists(files: [URL], options: RunOptions, reporter r: OperationReporter,
                                         review: ArtistReview) async {
         let op = OperationKind.artists
         struct Rec { let url: URL; let artist: [String]; let albumArtist: [String] }
@@ -117,7 +117,7 @@ public enum Operations {
     // MARK: 3. Allowed genres (genre_tool.py)
 
     public static func formatGenres(files: [URL], config: GenreConfig, options: RunOptions,
-                                    reporter r: ProgressReporter, lookup: OnlineGenreLookup?) async {
+                                    reporter r: OperationReporter, lookup: OnlineGenreLookup?) async {
         let op = OperationKind.genres
         let mapper = GenreMapper(config)
         struct Rec { let url: URL; let readable: Bool; let vals: [String]; let genre: String?; let cands: [String]; let title: String }

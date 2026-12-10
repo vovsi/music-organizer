@@ -4,11 +4,16 @@
 #include <cstring>
 
 #include <taglib/fileref.h>
+#include <taglib/mp4file.h>
+#include <taglib/mp4tag.h>
 #include <taglib/mpegfile.h>
 #include <taglib/tpropertymap.h>
 #include <taglib/tstring.h>
 
+#include <string>
+
 struct TBFile {
+    std::string path;
     TagLib::FileRef ref;
     TagLib::PropertyMap props;
 };
@@ -21,6 +26,7 @@ TBFile *tb_open(const char *path) {
         return nullptr;
     }
     auto *f = new TBFile();
+    f->path = path;
     f->ref = ref;
     f->props = ref.file()->properties();
     return f;
@@ -57,9 +63,19 @@ int tb_set_values(TBFile *file, const char *key, const char *const *values, int 
     return 1;
 }
 
-int tb_save(TBFile *file) {
+static int save_file(TBFile *file) {
+    if (file->ref.isNull()) {
+        return 0;
+    }
     TagLib::File *f = file->ref.file();
     f->setProperties(file->props);
+    if (auto *mp4 = dynamic_cast<TagLib::MP4::File *>(f)) {
+        // A genre may also live in the numeric "gnre" atom, which GENRE removal does not touch.
+        if (mp4->tag() && !file->props.contains("GENRE")) {
+            mp4->tag()->removeItem("gnre");
+            mp4->tag()->removeItem("\251gen");
+        }
+    }
     if (auto *mpeg = dynamic_cast<TagLib::MPEG::File *>(f)) {
         // Like mutagen: write ID3v2.4, keep an existing ID3v1 in sync, never create new tag types.
         int tags = TagLib::MPEG::File::ID3v2;
@@ -69,6 +85,17 @@ int tb_save(TBFile *file) {
         return mpeg->save(tags, TagLib::File::StripNone, TagLib::ID3v2::v4, TagLib::File::DoNotDuplicate) ? 1 : 0;
     }
     return f->save() ? 1 : 0;
+}
+
+int tb_save(TBFile *file) {
+    int ok = save_file(file);
+    // Close the stream so the written data reaches disk, then reopen for further use.
+    file->ref = TagLib::FileRef();
+    file->ref = TagLib::FileRef(file->path.c_str(), false);
+    if (!file->ref.isNull()) {
+        file->props = file->ref.file()->properties();
+    }
+    return ok;
 }
 
 }

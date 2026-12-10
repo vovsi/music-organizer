@@ -30,7 +30,7 @@ public enum StatKey: String, CaseIterable, Sendable {
 }
 
 /// Receives progress from operations. Implementations must be thread-safe.
-public protocol ProgressReporter: AnyObject, Sendable {
+public protocol OperationReporter: AnyObject, Sendable {
     func begin(_ op: OperationKind, step: StepKind, total: Int)
     func advance(file: URL)
     func count(_ op: OperationKind, _ key: StatKey)
