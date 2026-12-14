@@ -14,6 +14,7 @@ enum SettingsKey {
     static let enabledOps = "enabledOperations"
     static let excludedFolders = "artistFoldersExcluded"
     static let folderMinTracks = "artistFoldersMinTracks"
+    static let duplicatesExcluded = "duplicatesExcluded"
 }
 
 /// Library folder and the list of its audio files.

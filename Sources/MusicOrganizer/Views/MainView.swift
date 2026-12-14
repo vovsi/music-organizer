@@ -22,7 +22,7 @@ struct MainView: View {
         }
         .onChange(of: runner.state) { state in
             if (state == .finished || state == .cancelled), !runner.dryRun,
-               runner.phases.contains(where: { $0.op == .folders }) {
+               runner.phases.contains(where: { $0.op == .folders || $0.op == .duplicates }) {
                 library.rescan()
             }
         }
@@ -83,28 +83,17 @@ struct OperationsForm: View {
     @EnvironmentObject var runner: RunController
     @Environment(\.openWindow) private var openWindow
 
-    @AppStorage(SettingsKey.enabledOps) private var enabledRaw = OperationKind.allCases.filter { $0 != .folders }.map(\.rawValue).joined(separator: ",")
+    @AppStorage(SettingsKey.enabledOps) private var enabledRaw = OperationKind.allCases.filter { $0 != .folders && $0 != .duplicates }.map(\.rawValue).joined(separator: ",")
     @AppStorage(SettingsKey.dryRun) private var dryRun = false
     @AppStorage(SettingsKey.online) private var online = true
     @AppStorage(SettingsKey.translit) private var translit = false
     @AppStorage(SettingsKey.fuzzy) private var fuzzy = true
     @AppStorage(SettingsKey.excludedFolders) private var excludedRaw = ArtistFolders.defaultExcluded
     @AppStorage(SettingsKey.folderMinTracks) private var minTracks = ArtistFolders.defaultMinTracks
+    @AppStorage(SettingsKey.duplicatesExcluded) private var dupExcludedRaw = Duplicates.defaultExcluded
 
-    /// Lowercased names of unchecked folders, so new folders are checked by default.
-    private var excluded: Set<String> { Set(excludedRaw.split(separator: "\n").map { $0.lowercased() }) }
-
-    private var folderSources: Set<String> {
-        Set(library.folders.map(\.name).filter { !excluded.contains($0.lowercased()) })
-    }
-
-    private func folderBinding(_ name: String) -> Binding<Bool> {
-        Binding(get: { !excluded.contains(name.lowercased()) }, set: { on in
-            var ex = excluded
-            if on { ex.remove(name.lowercased()) } else { ex.insert(name.lowercased()) }
-            excludedRaw = ex.sorted().joined(separator: "\n")
-        })
-    }
+    private var folderSources: Set<String> { FolderToggles.sources(library.folders, excludedRaw: excludedRaw) }
+    private var dupSources: Set<String> { FolderToggles.sources(library.folders, excludedRaw: dupExcludedRaw) }
 
     private var enabled: [OperationKind] {
         let set = Set(enabledRaw.split(separator: ",").map(String.init))
@@ -139,15 +128,11 @@ struct OperationsForm: View {
                                     Button(L("main.editGenres")) { openWindow(id: "genres") }
                                     Text(L("genres.count", genres.config.genres.count)).foregroundStyle(.secondary)
                                 }
+                            case .duplicates:
+                                FolderToggles(folders: library.folders, excludedRaw: $dupExcludedRaw)
                             case .folders:
                                 Stepper(L("main.folders.min", minTracks), value: $minTracks, in: 2...500)
-                                Text(L("main.folders.sources"))
-                                ForEach(library.folders, id: \.name) { f in
-                                    Toggle(isOn: folderBinding(f.name)) {
-                                        Text(f.name.isEmpty ? L("main.folders.root") : f.name + "/")
-                                        + Text("  \(f.count)").foregroundColor(.secondary)
-                                    }
-                                }
+                                FolderToggles(folders: library.folders, excludedRaw: $excludedRaw)
                             }
                         }
                     }
@@ -160,6 +145,8 @@ struct OperationsForm: View {
                 Spacer()
                 if enabled.isEmpty {
                     Text(L("main.noneSelected")).foregroundStyle(.secondary)
+                } else if enabled.contains(.duplicates), dupSources.isEmpty {
+                    Text(L("main.duplicates.none")).foregroundStyle(.secondary)
                 } else if enabled.contains(.folders), folderSources.isEmpty {
                     Text(L("main.folders.none")).foregroundStyle(.secondary)
                 }
@@ -168,7 +155,8 @@ struct OperationsForm: View {
                                  options: RunOptions(dryRun: dryRun, online: online,
                                                      artists: ArtistNormalizerOptions(transliterate: translit, fuzzy: fuzzy),
                                                      folders: ArtistFolderOptions(root: library.root, sources: folderSources,
-                                                                                  minTracks: minTracks)))
+                                                                                  minTracks: minTracks),
+                                                     duplicates: DuplicateOptions(root: library.root, sources: dupSources)))
                 } label: {
                     Label(L("main.start"), systemImage: "play.fill").frame(minWidth: 100)
                 }
@@ -176,9 +164,42 @@ struct OperationsForm: View {
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
                 .disabled(enabled.isEmpty || library.files.isEmpty || library.scanning
-                          || (enabled.contains(.folders) && folderSources.isEmpty))
+                          || (enabled.contains(.folders) && folderSources.isEmpty)
+                          || (enabled.contains(.duplicates) && dupSources.isEmpty))
             }
             .padding(16)
+        }
+    }
+}
+
+/// Checkboxes for the library's top-level folders.
+struct FolderToggles: View {
+    let folders: [(name: String, count: Int)]
+    /// Lowercased names of unchecked folders, one per line, so new folders are checked by default.
+    @Binding var excludedRaw: String
+
+    static func excluded(_ raw: String) -> Set<String> { Set(raw.split(separator: "\n").map { $0.lowercased() }) }
+
+    static func sources(_ folders: [(name: String, count: Int)], excludedRaw: String) -> Set<String> {
+        let ex = excluded(excludedRaw)
+        return Set(folders.map(\.name).filter { !ex.contains($0.lowercased()) })
+    }
+
+    private func binding(_ name: String) -> Binding<Bool> {
+        Binding(get: { !Self.excluded(excludedRaw).contains(name.lowercased()) }, set: { on in
+            var ex = Self.excluded(excludedRaw)
+            if on { ex.remove(name.lowercased()) } else { ex.insert(name.lowercased()) }
+            excludedRaw = ex.sorted().joined(separator: "\n")
+        })
+    }
+
+    var body: some View {
+        Text(L("main.folders.sources"))
+        ForEach(folders, id: \.name) { f in
+            Toggle(isOn: binding(f.name)) {
+                Text(f.name.isEmpty ? L("main.folders.root") : f.name + "/")
+                + Text("  \(f.count)").foregroundColor(.secondary)
+            }
         }
     }
 }

@@ -124,7 +124,7 @@ public enum ArtistFolders {
 
 extension Operations {
 
-    // MARK: 4. Folders for top artists
+    // MARK: 5. Folders for top artists
 
     public static func organizeArtistFolders(files: [URL], options: RunOptions, reporter r: OperationReporter) async {
         let op = OperationKind.folders
@@ -132,7 +132,10 @@ extension Operations {
         guard let root = o.root?.standardizedFileURL else { return }
         let fm = FileManager.default
         let translit = options.artists.transliterate
-        let selected = files.filter { url in ArtistFolders.source(of: url, root: root).map { o.sources.contains($0) } ?? false }
+        // Files may be gone after the duplicates step.
+        let selected = files.filter { url in
+            (ArtistFolders.source(of: url, root: root).map { o.sources.contains($0) } ?? false) && fm.fileExists(atPath: url.path)
+        }
 
         r.begin(op, step: .readingTags, total: selected.count)
         var tracks: [(url: URL, names: [String])] = []

@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <taglib/audioproperties.h>
 #include <taglib/fileref.h>
 #include <taglib/mp4file.h>
 #include <taglib/mp4tag.h>
@@ -96,6 +97,16 @@ int tb_save(TBFile *file) {
         file->props = file->ref.file()->properties();
     }
     return ok;
+}
+
+int tb_audio_properties(const char *path, int *lengthMs, int *bitrate) {
+    TagLib::FileRef ref(path, true, TagLib::AudioProperties::Fast);
+    if (ref.isNull() || ref.audioProperties() == nullptr) {
+        return 0;
+    }
+    *lengthMs = ref.audioProperties()->lengthInMilliseconds();
+    *bitrate = ref.audioProperties()->bitrate();
+    return 1;
 }
 
 }

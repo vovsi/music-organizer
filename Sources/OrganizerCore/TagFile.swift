@@ -60,3 +60,16 @@ public final class TagFile {
         guard tb_save(handle) == 1 else { throw TagError.saveFailed }
     }
 }
+
+public struct AudioInfo: Sendable {
+    public var lengthMs: Int
+    /// kbit/s, average for VBR.
+    public var bitrate: Int
+
+    public init?(url: URL) {
+        var len: Int32 = 0, br: Int32 = 0
+        guard tb_audio_properties(url.path, &len, &br) == 1 else { return nil }
+        lengthMs = Int(len)
+        bitrate = Int(br)
+    }
+}

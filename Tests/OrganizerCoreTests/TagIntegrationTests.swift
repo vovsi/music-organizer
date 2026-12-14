@@ -154,4 +154,31 @@ import Testing
         #expect(r.stats[.foldersRenamed] == 1)
         try? fm.removeItem(at: dir)
     }
+
+    @Test func duplicates() async throws {
+        let fm = FileManager.default
+        for sub in ["new", "albums"] {
+            try fm.createDirectory(at: dir.appendingPathComponent(sub), withIntermediateDirectories: true)
+        }
+        for name in ["new/A - x.wav", "new/A - x (2).wav", "new/A feat. B - y.wav", "new/B, A - Y.wav",
+                     "new/A - z.wav", "albums/A - x.wav"] {
+            try makeWAV(dir.appendingPathComponent(name))
+        }
+        let flac = try make("new/a - X.flac")
+        let files = AudioFiles.scan(dir)
+        let opts = RunOptions(dryRun: false, online: false, artists: .init(),
+                              duplicates: DuplicateOptions(root: dir, sources: ["new"]))
+        let r = Collector()
+        await Operations.removeDuplicates(files: files, options: opts, reporter: r)
+
+        let left = Set(try fm.contentsOfDirectory(atPath: dir.appendingPathComponent("new").path))
+        #expect(left.contains(flac.lastPathComponent))                       // lossless kept
+        #expect(!left.contains("A - x.wav") && !left.contains("A - x (2).wav"))
+        #expect(left.contains("A - z.wav"))
+        #expect(left.contains("A feat. B - y.wav") != left.contains("B, A - Y.wav"))  // one of the feat copies kept
+        #expect(fm.fileExists(atPath: dir.appendingPathComponent("albums/A - x.wav").path))  // unchecked folder untouched
+        #expect(r.stats[.groups] == 2)
+        #expect(r.stats[.trashed] == 3)
+        try? fm.removeItem(at: dir)
+    }
 }

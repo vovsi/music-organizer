@@ -23,6 +23,7 @@ extension OperationKind {
         case .names: return "text.badge.plus"
         case .artists: return "person.2.badge.gearshape"
         case .genres: return "guitars"
+        case .duplicates: return "square.on.square.badge.person.crop"
         case .folders: return "folder.badge.person.crop"
         }
     }
@@ -70,6 +71,11 @@ enum Strings {
         "op.genres.details": ("Maps genre tags to the allowed genres; otherwise uses the artist's other tracks, then online lookup. Unknown genres are removed and listed in the report.",
                               "Приводит теги жанров к разрешённым; иначе берёт жанр других треков исполнителя, затем ищет онлайн. Неизвестные жанры удаляются и попадают в отчёт."),
 
+        "op.duplicates.title": ("Remove duplicate songs", "Удаление дублей песен"),
+        "op.duplicates.details": ("Finds copies of the same song (same artists and title, similar length) in the checked folders. The best copy is kept (lossless, then higher bitrate, then larger file); the others are moved to the Trash.",
+                                  "Находит копии одной песни (те же исполнители и название, близкая длительность) в отмеченных папках. Остаётся лучшая копия (lossless, затем выше битрейт, затем больше файл), остальные переносятся в Корзину."),
+        "main.duplicates.none": ("No folders selected for duplicates", "Не выбраны папки для поиска дублей"),
+
         "op.folders.title": ("Folders for top artists", "Папки для топ-исполнителей"),
         "op.folders.details": ("Counts tracks per artist (feat. included) in the checked folders. An artist with enough tracks gets a folder in \"artists/\" and their tracks are moved there; featured artists are added to the folder name, comma-separated.",
                                "Считает треки каждого исполнителя (вместе с фитами) в отмеченных папках. Для исполнителя с нужным числом треков создаётся папка в «artists/», и его треки переносятся туда; исполнители из фитов дописываются в название папки через запятую."),
@@ -100,6 +106,7 @@ enum Strings {
         "step.writing": ("Writing tags", "Запись тегов"),
         "step.waitingReview": ("Waiting for your review", "Ожидает вашей проверки"),
         "step.moving": ("Moving files", "Перенос файлов"),
+        "step.trashing": ("Moving duplicates to the Trash", "Перенос дублей в Корзину"),
 
         "stat.unchanged": ("unchanged", "без изменений"),
         "stat.mapped": ("mapped", "сопоставлено"),
@@ -115,6 +122,8 @@ enum Strings {
         "stat.foldersCreated": ("folders created", "создано папок"),
         "stat.foldersRenamed": ("folders renamed", "переименовано папок"),
         "stat.moveError": ("move errors", "ошибок переноса"),
+        "stat.trashed": ("moved to Trash", "в Корзину"),
+        "stat.trashError": ("trash errors", "ошибок удаления"),
         "stat.readError": ("read errors", "ошибок чтения"),
         "stat.writeError": ("write errors", "ошибок записи"),
 

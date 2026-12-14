@@ -23,6 +23,9 @@ int tb_set_values(TBFile *_Nonnull file, const char *_Nonnull key, const char *_
 /// Writes changes to disk. Returns 1 on success.
 int tb_save(TBFile *_Nonnull file);
 
+/// Reads length (ms) and bitrate (kbit/s) of an audio file. Returns 1 on success.
+int tb_audio_properties(const char *_Nonnull path, int *_Nonnull lengthMs, int *_Nonnull bitrate);
+
 #ifdef __cplusplus
 }
 #endif
