@@ -12,6 +12,8 @@ enum SettingsKey {
     static let translit = "artistTranslit"
     static let fuzzy = "artistFuzzy"
     static let enabledOps = "enabledOperations"
+    static let excludedFolders = "artistFoldersExcluded"
+    static let folderMinTracks = "artistFoldersMinTracks"
 }
 
 /// Library folder and the list of its audio files.
@@ -20,6 +22,8 @@ final class Library: ObservableObject {
     @Published private(set) var root: URL?
     @Published private(set) var files: [URL] = []
     @Published private(set) var scanning = false
+    /// Top-level folders with audio files ("" = files in the root itself) and their file counts.
+    @Published private(set) var folders: [(name: String, count: Int)] = []
 
     init() {
         if let p = UserDefaults.standard.string(forKey: SettingsKey.libraryPath) {
@@ -46,8 +50,15 @@ final class Library: ObservableObject {
         scanning = true
         Task.detached(priority: .userInitiated) {
             let found = AudioFiles.scan(root)
+            var counts: [String: Int] = [:]
+            for url in found {
+                if let s = ArtistFolders.source(of: url, root: root) { counts[s, default: 0] += 1 }
+            }
+            let folders = counts.map { (name: $0.key, count: $0.value) }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             await MainActor.run {
                 self.files = found
+                self.folders = folders
                 self.scanning = false
             }
         }

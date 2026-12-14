@@ -20,6 +20,12 @@ struct MainView: View {
                 ProgressPanel()
             }
         }
+        .onChange(of: runner.state) { state in
+            if (state == .finished || state == .cancelled), !runner.dryRun,
+               runner.phases.contains(where: { $0.op == .folders }) {
+                library.rescan()
+            }
+        }
         .sheet(isPresented: Binding(get: { runner.review != nil }, set: { if !$0 { runner.resolveReview(nil) } })) {
             ArtistReviewSheet(groups: runner.review ?? [])
         }
@@ -77,11 +83,28 @@ struct OperationsForm: View {
     @EnvironmentObject var runner: RunController
     @Environment(\.openWindow) private var openWindow
 
-    @AppStorage(SettingsKey.enabledOps) private var enabledRaw = OperationKind.allCases.map(\.rawValue).joined(separator: ",")
+    @AppStorage(SettingsKey.enabledOps) private var enabledRaw = OperationKind.allCases.filter { $0 != .folders }.map(\.rawValue).joined(separator: ",")
     @AppStorage(SettingsKey.dryRun) private var dryRun = false
     @AppStorage(SettingsKey.online) private var online = true
     @AppStorage(SettingsKey.translit) private var translit = false
     @AppStorage(SettingsKey.fuzzy) private var fuzzy = true
+    @AppStorage(SettingsKey.excludedFolders) private var excludedRaw = ArtistFolders.defaultExcluded
+    @AppStorage(SettingsKey.folderMinTracks) private var minTracks = ArtistFolders.defaultMinTracks
+
+    /// Lowercased names of unchecked folders, so new folders are checked by default.
+    private var excluded: Set<String> { Set(excludedRaw.split(separator: "\n").map { $0.lowercased() }) }
+
+    private var folderSources: Set<String> {
+        Set(library.folders.map(\.name).filter { !excluded.contains($0.lowercased()) })
+    }
+
+    private func folderBinding(_ name: String) -> Binding<Bool> {
+        Binding(get: { !excluded.contains(name.lowercased()) }, set: { on in
+            var ex = excluded
+            if on { ex.remove(name.lowercased()) } else { ex.insert(name.lowercased()) }
+            excludedRaw = ex.sorted().joined(separator: "\n")
+        })
+    }
 
     private var enabled: [OperationKind] {
         let set = Set(enabledRaw.split(separator: ",").map(String.init))
@@ -116,6 +139,15 @@ struct OperationsForm: View {
                                     Button(L("main.editGenres")) { openWindow(id: "genres") }
                                     Text(L("genres.count", genres.config.genres.count)).foregroundStyle(.secondary)
                                 }
+                            case .folders:
+                                Stepper(L("main.folders.min", minTracks), value: $minTracks, in: 2...500)
+                                Text(L("main.folders.sources"))
+                                ForEach(library.folders, id: \.name) { f in
+                                    Toggle(isOn: folderBinding(f.name)) {
+                                        Text(f.name.isEmpty ? L("main.folders.root") : f.name + "/")
+                                        + Text("  \(f.count)").foregroundColor(.secondary)
+                                    }
+                                }
                             }
                         }
                     }
@@ -128,18 +160,23 @@ struct OperationsForm: View {
                 Spacer()
                 if enabled.isEmpty {
                     Text(L("main.noneSelected")).foregroundStyle(.secondary)
+                } else if enabled.contains(.folders), folderSources.isEmpty {
+                    Text(L("main.folders.none")).foregroundStyle(.secondary)
                 }
                 Button {
                     runner.start(ops: enabled, files: library.files, config: genres.config,
                                  options: RunOptions(dryRun: dryRun, online: online,
-                                                     artists: ArtistNormalizerOptions(transliterate: translit, fuzzy: fuzzy)))
+                                                     artists: ArtistNormalizerOptions(transliterate: translit, fuzzy: fuzzy),
+                                                     folders: ArtistFolderOptions(root: library.root, sources: folderSources,
+                                                                                  minTracks: minTracks)))
                 } label: {
                     Label(L("main.start"), systemImage: "play.fill").frame(minWidth: 100)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
-                .disabled(enabled.isEmpty || library.files.isEmpty || library.scanning)
+                .disabled(enabled.isEmpty || library.files.isEmpty || library.scanning
+                          || (enabled.contains(.folders) && folderSources.isEmpty))
             }
             .padding(16)
         }

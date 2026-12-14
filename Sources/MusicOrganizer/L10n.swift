@@ -23,6 +23,7 @@ extension OperationKind {
         case .names: return "text.badge.plus"
         case .artists: return "person.2.badge.gearshape"
         case .genres: return "guitars"
+        case .folders: return "folder.badge.person.crop"
         }
     }
 }
@@ -69,6 +70,14 @@ enum Strings {
         "op.genres.details": ("Maps genre tags to the allowed genres; otherwise uses the artist's other tracks, then online lookup. Unknown genres are removed and listed in the report.",
                               "Приводит теги жанров к разрешённым; иначе берёт жанр других треков исполнителя, затем ищет онлайн. Неизвестные жанры удаляются и попадают в отчёт."),
 
+        "op.folders.title": ("Folders for top artists", "Папки для топ-исполнителей"),
+        "op.folders.details": ("Counts tracks per artist (feat. included) in the checked folders. An artist with enough tracks gets a folder in \"artists/\" and their tracks are moved there; featured artists are added to the folder name, comma-separated.",
+                               "Считает треки каждого исполнителя (вместе с фитами) в отмеченных папках. Для исполнителя с нужным числом треков создаётся папка в «artists/», и его треки переносятся туда; исполнители из фитов дописываются в название папки через запятую."),
+        "main.folders.min": ("Minimum tracks per artist: %d", "Минимум треков у исполнителя: %d"),
+        "main.folders.sources": ("Folders to process:", "Обрабатываемые папки:"),
+        "main.folders.root": ("Files in the root folder", "Файлы в корне папки"),
+        "main.folders.none": ("No folders selected", "Папки не выбраны"),
+
         // Progress
         "run.overall": ("Overall", "Всего"),
         "run.elapsed": ("Elapsed %@", "Прошло %@"),
@@ -90,6 +99,7 @@ enum Strings {
         "step.lookingUp": ("Mapping and online lookup", "Сопоставление и онлайн-поиск"),
         "step.writing": ("Writing tags", "Запись тегов"),
         "step.waitingReview": ("Waiting for your review", "Ожидает вашей проверки"),
+        "step.moving": ("Moving files", "Перенос файлов"),
 
         "stat.unchanged": ("unchanged", "без изменений"),
         "stat.mapped": ("mapped", "сопоставлено"),
@@ -101,6 +111,10 @@ enum Strings {
         "stat.noTagSupport": ("no tag support", "формат без тегов"),
         "stat.groups": ("groups found", "найдено групп"),
         "stat.rewritten": ("files rewritten", "файлов изменено"),
+        "stat.moved": ("moved", "перенесено"),
+        "stat.foldersCreated": ("folders created", "создано папок"),
+        "stat.foldersRenamed": ("folders renamed", "переименовано папок"),
+        "stat.moveError": ("move errors", "ошибок переноса"),
         "stat.readError": ("read errors", "ошибок чтения"),
         "stat.writeError": ("write errors", "ошибок записи"),
 

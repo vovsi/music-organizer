@@ -127,4 +127,31 @@ import Testing
         #expect(try TagFile(url: other).values(TagKey.genre).isEmpty)       // unknown genre removed
         try? FileManager.default.removeItem(at: dir)
     }
+
+    @Test func artistFolders() async throws {
+        let fm = FileManager.default
+        for sub in ["new/sub", "albums", "artists/a"] {
+            try fm.createDirectory(at: dir.appendingPathComponent(sub), withIntermediateDirectories: true)
+        }
+        for name in ["new/A - x.wav", "new/sub/A feat. B - y.wav", "C feat. A - z.wav", "new/D - w.wav",
+                     "albums/A - q.wav", "artists/a/A - old.wav"] {
+            try makeWAV(dir.appendingPathComponent(name))
+        }
+        let files = AudioFiles.scan(dir)
+        let opts = RunOptions(dryRun: false, online: false, artists: .init(),
+                              folders: ArtistFolderOptions(root: dir, sources: ["new", "artists", ""], minTracks: 4))
+        let r = Collector()
+        await Operations.organizeArtistFolders(files: files, options: opts, reporter: r)
+
+        let target = dir.appendingPathComponent("artists/A, B, C")
+        #expect(Set(try fm.contentsOfDirectory(atPath: target.path))
+                == ["A - x.wav", "A feat. B - y.wav", "C feat. A - z.wav", "A - old.wav"])
+        #expect(!fm.fileExists(atPath: dir.appendingPathComponent("artists/a").path))
+        #expect(fm.fileExists(atPath: dir.appendingPathComponent("albums/A - q.wav").path))
+        #expect(fm.fileExists(atPath: dir.appendingPathComponent("new/D - w.wav").path))
+        #expect(!fm.fileExists(atPath: dir.appendingPathComponent("new/sub").path))  // emptied subfolder removed
+        #expect(r.stats[.moved] == 3)
+        #expect(r.stats[.foldersRenamed] == 1)
+        try? fm.removeItem(at: dir)
+    }
 }

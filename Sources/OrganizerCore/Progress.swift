@@ -1,12 +1,12 @@
 import Foundation
 
 public enum OperationKind: String, CaseIterable, Codable, Sendable {
-    /// Order matters: names first (artists are needed for genres), genres last.
-    case names, artists, genres
+    /// Order matters: names first (artists are needed for genres), folders last (files move).
+    case names, artists, genres, folders
 }
 
 public enum StepKind: String, Sendable {
-    case readingTags, lookingUp, writing, waitingReview
+    case readingTags, lookingUp, writing, waitingReview, moving
 }
 
 public enum LogKind: String, Sendable {
@@ -26,6 +26,7 @@ public enum StatKey: String, CaseIterable, Sendable {
     case unchanged, mapped, library, online, notFound
     case filled, noArtistInName, noTagSupport
     case groups, rewritten
+    case moved, foldersCreated, foldersRenamed, moveError
     case readError, writeError
 }
 
@@ -41,11 +42,13 @@ public struct RunOptions: Sendable {
     public var dryRun: Bool
     public var online: Bool
     public var artists: ArtistNormalizerOptions
+    public var folders: ArtistFolderOptions
 
-    public init(dryRun: Bool, online: Bool, artists: ArtistNormalizerOptions) {
+    public init(dryRun: Bool, online: Bool, artists: ArtistNormalizerOptions, folders: ArtistFolderOptions = ArtistFolderOptions()) {
         self.dryRun = dryRun
         self.online = online
         self.artists = artists
+        self.folders = folders
     }
 }
 

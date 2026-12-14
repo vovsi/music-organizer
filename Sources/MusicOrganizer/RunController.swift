@@ -20,6 +20,7 @@ struct PhaseState: Identifiable {
         case .names: return 1
         case .artists: return 3
         case .genres: return 2
+        case .folders: return 2
         }
     }
 
@@ -138,6 +139,8 @@ final class RunController: ObservableObject {
                 case .genres:
                     let lookup = options.online ? OnlineGenreLookup() : nil
                     await Operations.formatGenres(files: files, config: config, options: options, reporter: sink, lookup: lookup)
+                case .folders:
+                    await Operations.organizeArtistFolders(files: files, options: options, reporter: sink)
                 }
                 if !Task.isCancelled { sink.finish(op) }
             }
