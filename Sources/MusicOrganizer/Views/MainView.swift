@@ -117,7 +117,7 @@ struct OperationsForm: View {
                     ForEach(Array(OperationKind.allCases.enumerated()), id: \.element) { i, op in
                         OperationCard(index: i + 1, op: op, isOn: binding(op)) {
                             switch op {
-                            case .names:
+                            case .names, .covers:
                                 EmptyView()
                             case .artists:
                                 Toggle(L("main.translit"), isOn: $translit)

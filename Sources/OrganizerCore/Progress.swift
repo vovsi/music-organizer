@@ -1,12 +1,12 @@
 import Foundation
 
 public enum OperationKind: String, CaseIterable, Codable, Sendable {
-    /// Order matters: names first (artists are needed for genres), duplicates before folders, folders last (files move).
-    case names, artists, genres, duplicates, folders
+    /// Order matters: names first (artists are needed for genres), duplicates before covers (no work on removed copies), folders last (files move).
+    case names, artists, genres, duplicates, covers, folders
 }
 
 public enum StepKind: String, Sendable {
-    case readingTags, lookingUp, writing, waitingReview, moving, trashing
+    case readingTags, lookingUp, writing, waitingReview, moving, trashing, embeddingCovers
 }
 
 public enum LogKind: String, Sendable {
@@ -28,6 +28,7 @@ public enum StatKey: String, CaseIterable, Sendable {
     case groups, rewritten
     case moved, foldersCreated, foldersRenamed, moveError
     case trashed, trashError
+    case coverAdded, downloadError
     case readError, writeError
 }
 

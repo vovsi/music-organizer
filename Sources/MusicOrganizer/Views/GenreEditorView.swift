@@ -32,7 +32,10 @@ struct GenreEditorView: View {
                 Button(L("genres.import")) { importText() }
                 Button(L("genres.export")) { exportText() }
                 Spacer()
-                Button(L("genres.clearCache")) { OnlineGenreLookup.clearCache() }
+                Button(L("genres.clearCache")) {
+                    OnlineGenreLookup.clearCache()
+                    CoverLookup.clearCache()
+                }
                 Button(L("genres.reset"), role: .destructive) { confirmReset = true }
             }
             .padding(12)

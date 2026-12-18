@@ -56,6 +56,17 @@ public final class TagFile {
         }
     }
 
+    public var pictureCount: Int { Int(tb_picture_count(handle)) }
+
+    /// Replaces embedded pictures with one front cover (written on save). False when the format cannot store it.
+    @discardableResult
+    public func setFrontCover(_ data: Data, mimeType: String) -> Bool {
+        data.withUnsafeBytes { buf in
+            guard let base = buf.baseAddress else { return false }
+            return tb_set_front_cover(handle, base, Int32(buf.count), mimeType) == 1
+        }
+    }
+
     public func save() throws {
         guard tb_save(handle) == 1 else { throw TagError.saveFailed }
     }

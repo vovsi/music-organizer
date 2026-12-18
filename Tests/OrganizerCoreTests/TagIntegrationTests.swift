@@ -75,6 +75,27 @@ import Testing
         #expect(try TagFile(url: url).values(TagKey.genre).isEmpty)
     }
 
+    @Test(arguments: ["m4a", "flac", "aiff", "wav"])
+    func coverRoundTrip(ext: String) throws {
+        let url = try make("c.\(ext)")
+        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0] + Array(repeating: UInt8(7), count: 64) + [0xFF, 0xD9])
+        #expect(CoverLookup.mimeType(jpeg) == "image/jpeg")
+        do {
+            let t = try TagFile(url: url)
+            #expect(t.pictureCount == 0)
+            t.set(TagKey.artist, ["Кино"])
+            #expect(t.setFrontCover(jpeg, mimeType: "image/jpeg"))
+            try t.save()
+        }
+        let r = try TagFile(url: url)
+        #expect(r.pictureCount == 1)
+        #expect(r.first(TagKey.artist) == "Кино")
+        // Later tag writes keep the cover.
+        r.set(TagKey.genre, ["Rock"])
+        try r.save()
+        #expect(try TagFile(url: url).pictureCount == 1)
+    }
+
     /// MP3 cannot be encoded locally: set MO_SAMPLE_MP3 to any mp3 file (it is copied, not modified).
     @Test(.enabled(if: ProcessInfo.processInfo.environment["MO_SAMPLE_MP3"] != nil))
     func mp3RoundTrip() throws {

@@ -21,6 +21,7 @@ struct PhaseState: Identifiable {
         case .artists: return 3
         case .genres: return 2
         case .duplicates: return 2
+        case .covers: return 1
         case .folders: return 2
         }
     }
@@ -142,6 +143,8 @@ final class RunController: ObservableObject {
                     await Operations.formatGenres(files: files, config: config, options: options, reporter: sink, lookup: lookup)
                 case .duplicates:
                     await Operations.removeDuplicates(files: files, options: options, reporter: sink)
+                case .covers:
+                    await Operations.embedCovers(files: files, options: options, reporter: sink)
                 case .folders:
                     await Operations.organizeArtistFolders(files: files, options: options, reporter: sink)
                 }

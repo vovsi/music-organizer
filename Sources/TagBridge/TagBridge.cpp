@@ -10,6 +10,7 @@
 #include <taglib/mpegfile.h>
 #include <taglib/tpropertymap.h>
 #include <taglib/tstring.h>
+#include <taglib/tvariant.h>
 
 #include <string>
 
@@ -62,6 +63,25 @@ int tb_set_values(TBFile *file, const char *key, const char *const *values, int 
     }
     file->props.replace(k, list);
     return 1;
+}
+
+int tb_picture_count(TBFile *file) {
+    if (file->ref.isNull()) {
+        return 0;
+    }
+    return static_cast<int>(file->ref.file()->complexProperties("PICTURE").size());
+}
+
+int tb_set_front_cover(TBFile *file, const void *data, int size, const char *mimeType) {
+    if (file->ref.isNull() || size <= 0) {
+        return 0;
+    }
+    TagLib::VariantMap pic;
+    pic.insert("data", TagLib::ByteVector(static_cast<const char *>(data), static_cast<unsigned int>(size)));
+    pic.insert("mimeType", TagLib::String(mimeType, TagLib::String::UTF8));
+    pic.insert("description", TagLib::String());
+    pic.insert("pictureType", TagLib::String("Front Cover"));
+    return file->ref.file()->setComplexProperties("PICTURE", {pic}) ? 1 : 0;
 }
 
 static int save_file(TBFile *file) {

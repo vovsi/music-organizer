@@ -20,6 +20,11 @@ void tb_free_string(char *_Nullable s);
 
 /// Replaces all values of a key (count == 0 removes the key). Returns 1 on success.
 int tb_set_values(TBFile *_Nonnull file, const char *_Nonnull key, const char *_Nonnull const *_Nullable values, int count);
+/// Number of embedded pictures (cover art).
+int tb_picture_count(TBFile *_Nonnull file);
+/// Replaces embedded pictures with one front cover; written by tb_save. Returns 1 when the format can store it.
+int tb_set_front_cover(TBFile *_Nonnull file, const void *_Nonnull data, int size, const char *_Nonnull mimeType);
+
 /// Writes changes to disk. Returns 1 on success.
 int tb_save(TBFile *_Nonnull file);
 
