@@ -117,7 +117,8 @@ public enum Operations {
     // MARK: 3. Allowed genres (genre_tool.py)
 
     public static func formatGenres(files: [URL], config: GenreConfig, options: RunOptions,
-                                    reporter r: OperationReporter, lookup: OnlineGenreLookup?) async {
+                                    reporter r: OperationReporter, lookup: OnlineGenreLookup?,
+                                    review: GenreReview? = nil) async {
         let op = OperationKind.genres
         let mapper = GenreMapper(config)
         struct Rec { let url: URL; let readable: Bool; let vals: [String]; let genre: String?; let cands: [String]; let title: String }
@@ -150,6 +151,7 @@ public enum Operations {
 
         r.begin(op, step: options.online ? .lookingUp : .writing, total: recs.count)
         defer { lookup?.saveCache() }
+        var missing: [GenreChoice] = []
         for rec in recs {
             if Task.isCancelled { return }
             r.advance(file: rec.url)
@@ -176,7 +178,10 @@ public enum Operations {
                 src = .online
                 g = await lookup.genre(candidates: rec.cands, title: rec.title, mapper: mapper)
             }
-            if g == nil { src = .notFound }
+            if g == nil {
+                src = .notFound
+                missing.append(GenreChoice(url: rec.url, artist: rec.cands.first ?? "", title: rec.title))
+            }
             if rec.vals == (g.map { [$0] } ?? []) {
                 r.count(op, .unchanged)
                 if src == .notFound {
@@ -202,6 +207,24 @@ public enum Operations {
             } else {
                 r.log(LogEntry(operation: op, kind: .skipped, path: rec.url.path, message: "genre not found, removed: \(before)"))
             }
+        }
+
+        // Songs still without a genre: the user listens and picks one.
+        guard !options.dryRun, !missing.isEmpty, let review, !Task.isCancelled,
+              let picked = await review(missing, config.genreNames) else { return }
+        for c in picked {
+            guard let g = c.genre else { continue }
+            do {
+                let tags = try TagFile(url: c.url)
+                tags.set(TagKey.genre, [g])
+                try tags.save()
+            } catch {
+                r.count(op, .writeError)
+                r.log(LogEntry(operation: op, kind: .error, path: c.url.path, message: "write error: \(error.localizedDescription)"))
+                continue
+            }
+            r.count(op, .manual)
+            r.log(LogEntry(operation: op, kind: .changed, path: c.url.path, message: "∅ → \(g) [manual]"))
         }
     }
 }

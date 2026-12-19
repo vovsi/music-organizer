@@ -29,6 +29,7 @@ public enum StatKey: String, CaseIterable, Sendable {
     case moved, foldersCreated, foldersRenamed, moveError
     case trashed, trashError
     case coverAdded, artistPhoto, downloadError
+    case manual
     case readError, writeError
 }
 
@@ -59,3 +60,22 @@ public struct RunOptions: Sendable {
 
 /// Lets the user confirm artist groups; nil = skip writing.
 public typealias ArtistReview = @Sendable ([ArtistGroup]) async -> [ArtistGroup]?
+
+/// A song whose genre was not found; the user picks one by ear.
+public struct GenreChoice: Identifiable, Hashable, Sendable {
+    public let url: URL
+    public let artist: String
+    public let title: String
+    public var genre: String?
+    public var id: URL { url }
+
+    public init(url: URL, artist: String, title: String, genre: String? = nil) {
+        self.url = url
+        self.artist = artist
+        self.title = title
+        self.genre = genre
+    }
+}
+
+/// Lets the user pick genres (from the allowed names) for songs without one; nil = skip.
+public typealias GenreReview = @Sendable ([GenreChoice], [String]) async -> [GenreChoice]?

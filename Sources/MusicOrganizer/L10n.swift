@@ -69,8 +69,8 @@ enum Strings {
         "op.artists.details": ("Finds artists written differently (10AGE / 10age / 10 age) and rewrites them to one name. You review the groups before anything is written.",
                                "Находит исполнителей, записанных по-разному (10AGE / 10age / 10 age), и приводит к одному имени. Перед записью группы показываются на проверку."),
         "op.genres.title": ("Genres to the allowed list", "Жанры к разрешённому списку"),
-        "op.genres.details": ("Maps genre tags to the allowed genres; otherwise uses the artist's other tracks, then online lookup. Unknown genres are removed and listed in the report.",
-                              "Приводит теги жанров к разрешённым; иначе берёт жанр других треков исполнителя, затем ищет онлайн. Неизвестные жанры удаляются и попадают в отчёт."),
+        "op.genres.details": ("Maps genre tags to the allowed genres; otherwise uses the artist's other tracks, then online lookup. If nothing is found, you pick the genre by ear at the end.",
+                              "Приводит теги жанров к разрешённым; иначе берёт жанр других треков исполнителя, затем ищет онлайн. Если ничего не нашлось, в конце жанр можно выбрать на слух."),
 
         "op.duplicates.title": ("Remove duplicate songs", "Удаление дублей песен"),
         "op.duplicates.details": ("Finds copies of the same song (same artists and title, similar length) in the checked folders. The best copy is kept (lossless, then higher bitrate, then larger file); the others are moved to the Trash.",
@@ -132,6 +132,7 @@ enum Strings {
         "stat.trashError": ("trash errors", "ошибок удаления"),
         "stat.coverAdded": ("covers added", "добавлено обложек"),
         "stat.artistPhoto": ("artist photos added", "добавлено фото исполнителя"),
+        "stat.manual": ("picked by you", "выбрано вами"),
         "stat.downloadError": ("download errors", "ошибок загрузки"),
         "stat.readError": ("read errors", "ошибок чтения"),
         "stat.writeError": ("write errors", "ошибок записи"),
@@ -151,6 +152,17 @@ enum Strings {
         "review.all": ("Select All", "Выбрать все"),
         "review.none": ("Select None", "Снять все"),
         "review.uses": ("%d uses", "использований: %d"),
+
+        // Genre review
+        "genreReview.title": ("Pick genres by ear", "Выберите жанр на слух"),
+        "genreReview.text": ("No genre was found for these songs. Play a song and pick its genre; songs left at \"—\" stay without one.",
+                             "Для этих песен жанр не нашёлся. Включите песню и выберите жанр; песни с «—» останутся без жанра."),
+        "genreReview.apply": ("Write %d Genres", "Записать жанров: %d"),
+        "genreReview.skip": ("Skip", "Пропустить"),
+        "genreReview.none": ("—", "—"),
+        "genreReview.play": ("Play from a third of the song", "Слушать с трети песни"),
+        "genreReview.open": ("Open in the default player", "Открыть в плеере по умолчанию"),
+        "genreReview.unsupported": ("Cannot play this format here: open it in a player", "Этот формат здесь не играет — откройте в плеере"),
 
         // Genres editor
         "genres.window": ("Genres", "Жанры"),

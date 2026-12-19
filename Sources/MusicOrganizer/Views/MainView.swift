@@ -29,6 +29,11 @@ struct MainView: View {
         .sheet(isPresented: Binding(get: { runner.review != nil }, set: { if !$0 { runner.resolveReview(nil) } })) {
             ArtistReviewSheet(groups: runner.review ?? [])
         }
+        .sheet(isPresented: Binding(get: { runner.genreReview != nil }, set: { if !$0 { runner.resolveGenreReview(nil) } })) {
+            if let request = runner.genreReview {
+                GenreReviewSheet(request: request)
+            }
+        }
     }
 }
 

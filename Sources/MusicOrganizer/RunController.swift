@@ -86,6 +86,12 @@ final class ProgressSink: OperationReporter, @unchecked Sendable {
     }
 }
 
+/// Songs without a genre waiting for the user, and the genres to pick from.
+struct GenreReviewRequest {
+    let choices: [GenreChoice]
+    let genres: [String]
+}
+
 @MainActor
 final class RunController: ObservableObject {
     enum State: Equatable { case idle, running, finished, cancelled }
@@ -100,11 +106,14 @@ final class RunController: ObservableObject {
     @Published private(set) var dryRun = false
     /// Set while the artist step waits for the user.
     @Published var review: [ArtistGroup]?
+    /// Set while the genre step waits for the user to pick genres by ear.
+    @Published var genreReview: GenreReviewRequest?
 
     private var task: Task<Void, Never>?
     private var timer: Timer?
     private var sink = ProgressSink()
     private var reviewContinuation: CheckedContinuation<[ArtistGroup]?, Never>?
+    private var genreContinuation: CheckedContinuation<[GenreChoice]?, Never>?
 
     var overallFraction: Double {
         guard !phases.isEmpty else { return 0 }
@@ -130,6 +139,9 @@ final class RunController: ObservableObject {
         let review: ArtistReview = { [weak self] groups in
             await self?.askReview(groups) ?? nil
         }
+        let genreReview: GenreReview = { [weak self] choices, genres in
+            await self?.askGenres(choices, genres) ?? nil
+        }
         task = Task.detached(priority: .userInitiated) { [weak self] in
             for op in ops {
                 if Task.isCancelled { break }
@@ -140,7 +152,8 @@ final class RunController: ObservableObject {
                     await Operations.normalizeArtists(files: files, options: options, reporter: sink, review: review)
                 case .genres:
                     let lookup = options.online ? OnlineGenreLookup() : nil
-                    await Operations.formatGenres(files: files, config: config, options: options, reporter: sink, lookup: lookup)
+                    await Operations.formatGenres(files: files, config: config, options: options, reporter: sink, lookup: lookup,
+                                                  review: genreReview)
                 case .duplicates:
                     await Operations.removeDuplicates(files: files, options: options, reporter: sink)
                 case .covers:
@@ -158,6 +171,7 @@ final class RunController: ObservableObject {
     func cancel() {
         task?.cancel()
         resolveReview(nil)
+        resolveGenreReview(nil)
     }
 
     func reset() {
@@ -171,6 +185,19 @@ final class RunController: ObservableObject {
         review = nil
         reviewContinuation?.resume(returning: groups)
         reviewContinuation = nil
+    }
+
+    func resolveGenreReview(_ choices: [GenreChoice]?) {
+        genreReview = nil
+        genreContinuation?.resume(returning: choices)
+        genreContinuation = nil
+    }
+
+    private func askGenres(_ choices: [GenreChoice], _ genres: [String]) async -> [GenreChoice]? {
+        await withCheckedContinuation { c in
+            genreContinuation = c
+            genreReview = GenreReviewRequest(choices: choices, genres: genres)
+        }
     }
 
     private func askReview(_ groups: [ArtistGroup]) async -> [ArtistGroup]? {
@@ -202,7 +229,7 @@ final class RunController: ObservableObject {
     /// Seconds left, extrapolated from overall progress.
     var eta: TimeInterval? {
         let f = overallFraction
-        guard state == .running, f > 0.02, review == nil else { return nil }
+        guard state == .running, f > 0.02, review == nil, genreReview == nil else { return nil }
         let elapsed = Date().timeIntervalSince(startedAt)
         return elapsed / f * (1 - f)
     }
