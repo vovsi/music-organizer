@@ -77,3 +77,23 @@ import Testing
         #expect(ArtistNormalizer.names(in: "AC/DC & Someone") == ["AC/DC", "Someone"])
     }
 }
+
+@Suite struct CoverMatchTests {
+    @Test func matchesArtistAndTitle() {
+        let items: [CoverLookup.Item] = [("Грязь", "Тот день", "https://x/1.jpg")]
+        #expect(CoverLookup.match(items, artist: "грязь", title: "тот день", titleOnly: false)?.absoluteString == "https://x/1.jpg")
+        #expect(CoverLookup.match([("Ёлка", "Прованс", "https://x/2.jpg")], artist: "Елка", title: "Прованс",
+                                  titleOnly: false) != nil)
+    }
+
+    @Test func titleOnlyNeedsOneArtistAndLongTitle() {
+        let one: [CoverLookup.Item] = [("Пётр Бобров", "Я Горячий Мексиканец", "https://x/1.jpg"),
+                                       ("X-SiX", "Я горячий мексиканец (Remix)", "https://x/2.jpg")]
+        #expect(CoverLookup.match(one, artist: "горячий мексиканец", title: "я горячий мексиканец", titleOnly: false) == nil)
+        #expect(CoverLookup.match(one, artist: "горячий мексиканец", title: "я горячий мексиканец",
+                                  titleOnly: true)?.absoluteString == "https://x/1.jpg")
+        let two: [CoverLookup.Item] = [("A", "Song Title", "https://x/1.jpg"), ("B", "Song Title", "https://x/2.jpg")]
+        #expect(CoverLookup.match(two, artist: "C", title: "Song Title", titleOnly: true) == nil)
+        #expect(CoverLookup.match([("A", "Intro", "https://x/1.jpg")], artist: "C", title: "Intro", titleOnly: true) == nil)
+    }
+}

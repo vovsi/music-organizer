@@ -17,11 +17,20 @@ public final class CoverLookup: @unchecked Sendable {
     private let cacheURL: URL
     private let session: URLSession
 
+    private static let versionKey = "__version"
+    private static let version = "2"
+
     public static var defaultCacheURL: URL { AppPaths.support.appendingPathComponent("cover_cache.json") }
 
     public init(cacheURL: URL = CoverLookup.defaultCacheURL) {
         self.cacheURL = cacheURL
         cache = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: cacheURL))) ?? [:]
+        // Lookup got better: retry songs that earlier versions did not find.
+        if cache[Self.versionKey] != Self.version {
+            cache = cache.filter { !$0.value.isEmpty }
+            cache[Self.versionKey] = Self.version
+            dirty = 1
+        }
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 20
         session = URLSession(configuration: cfg)
@@ -90,9 +99,31 @@ public final class CoverLookup: @unchecked Sendable {
         RX(#"\s+"#).sub(RX(#"[\(\[].*?[\)\]]"#).sub(s, " "), " ").trimmed
     }
 
+    /// Lowercased letters and digits only, "ё" as "е".
+    static func norm(_ s: String) -> String {
+        OnlineGenreLookup.low(s).replacingOccurrences(of: "ё", with: "е")
+    }
+
     static func same(_ a: String, _ b: String) -> Bool {
-        let a = OnlineGenreLookup.low(a), b = OnlineGenreLookup.low(b)
+        let a = norm(a), b = norm(b)
         return !a.isEmpty && !b.isEmpty && (a == b || a.contains(b) || b.contains(a))
+    }
+
+    typealias Item = (artist: String, title: String, cover: String?)
+
+    /// Cover of the first item whose artist and title match the song. With `titleOnly`, if none does,
+    /// also the cover of an item with exactly the same, not too short title when all such items
+    /// share one artist (the song is credited to another name).
+    static func match(_ items: [Item], artist: String, title: String, titleOnly: Bool) -> URL? {
+        func url(_ i: Item) -> URL? { i.cover.flatMap(URL.init(string:)) }
+        for i in items where same(i.artist, artist) && same(cleanTitle(i.title), title) {
+            if let u = url(i) { return u }
+        }
+        let t = norm(title)
+        guard titleOnly, t.count >= 6 else { return nil }
+        let hits = items.filter { norm($0.title) == t && url($0) != nil }
+        guard let first = hits.first, Set(hits.map { norm($0.artist) }).count == 1 else { return nil }
+        return url(first)
     }
 
     private func store(_ key: String, _ value: String) {
@@ -124,28 +155,29 @@ public final class CoverLookup: @unchecked Sendable {
         return await http(u)
     }
 
-    /// First result whose artist and title match the song.
-    private func pick(_ fetch: Fetch, list: String, artist: String, title: String,
-                      fields: ([String: Any]) -> (artist: String, title: String, cover: String?)) -> Result {
+    private func pick(_ fetch: Fetch, list: String, artist: String, title: String, titleOnly: Bool = false,
+                      fields: ([String: Any]) -> Item) -> Result {
         switch fetch {
         case .notFound: return .notFound
         case .failed: return .failed
         case .data(let d):
             guard let obj = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return .failed }
-            for item in (obj[list] as? [[String: Any]]) ?? [] {
-                let f = fields(item)
-                guard Self.same(f.artist, artist), Self.same(Self.cleanTitle(f.title), title),
-                      let c = f.cover, let u = URL(string: c) else { continue }
-                return .found(u)
-            }
-            return .notFound
+            let items = ((obj[list] as? [[String: Any]]) ?? []).map(fields)
+            return Self.match(items, artist: artist, title: title, titleOnly: titleOnly).map { .found($0) } ?? .notFound
         }
     }
 
+    /// Strict artist/track search, then plain text search: the strict one often misses Cyrillic names.
     private func deezer(artist: String, title: String) async -> Result {
-        let r = await json("https://api.deezer.com/search?limit=10&q=" + Self.q("artist:\"\(artist)\" track:\"\(title)\""))
+        let r = await deezerSearch("artist:\"\(artist)\" track:\"\(title)\"", artist: artist, title: title, titleOnly: false)
+        guard r == .notFound else { return r }
+        return await deezerSearch("\(artist) \(title)", artist: artist, title: title, titleOnly: true)
+    }
+
+    private func deezerSearch(_ query: String, artist: String, title: String, titleOnly: Bool) async -> Result {
+        let r = await json("https://api.deezer.com/search?limit=10&q=" + Self.q(query))
         try? await Task.sleep(nanoseconds: 120_000_000)
-        return pick(r, list: "data", artist: artist, title: title) { t in
+        return pick(r, list: "data", artist: artist, title: title, titleOnly: titleOnly) { t in
             let album = t["album"] as? [String: Any]
             return ((t["artist"] as? [String: Any])?["name"] as? String ?? "", t["title"] as? String ?? "",
                     (album?["cover_xl"] as? String) ?? (album?["cover_big"] as? String))
