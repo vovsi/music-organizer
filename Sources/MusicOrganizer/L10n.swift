@@ -131,6 +131,7 @@ enum Strings {
         "stat.trashed": ("moved to Trash", "в Корзину"),
         "stat.trashError": ("trash errors", "ошибок удаления"),
         "stat.coverAdded": ("covers added", "добавлено обложек"),
+        "stat.artistPhoto": ("artist photos added", "добавлено фото исполнителя"),
         "stat.downloadError": ("download errors", "ошибок загрузки"),
         "stat.readError": ("read errors", "ошибок чтения"),
         "stat.writeError": ("write errors", "ошибок записи"),

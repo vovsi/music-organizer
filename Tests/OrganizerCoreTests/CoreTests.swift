@@ -96,4 +96,22 @@ import Testing
         #expect(CoverLookup.match(two, artist: "C", title: "Song Title", titleOnly: true) == nil)
         #expect(CoverLookup.match([("A", "Intro", "https://x/1.jpg")], artist: "C", title: "Intro", titleOnly: true) == nil)
     }
+
+    @Test func sameHandlesTranslitTyposAndShortParts() {
+        #expect(CoverLookup.same("Вторник", "Vtornik"))
+        #expect(CoverLookup.same("Пошлая Молли", "Poshlaja Molli"))
+        #expect(CoverLookup.same("Вышел покурить", "vyshel pokurit"))
+        #expect(CoverLookup.same("Taste in Men", "Taste In Man"))
+        #expect(CoverLookup.same("Boulevard Depo & SP4K", "Boulevard Depo"))
+        #expect(!CoverLookup.same("умри", "живи умри гори погасни"))
+        #expect(!CoverLookup.same("Ночь", "Дочь"))
+    }
+
+    @Test func cleansTitlesAndMojibake() {
+        #expect(CoverLookup.cleanTitle("JUICY prod. realmoneyken") == "JUICY")
+        #expect(CoverLookup.cleanTitle("NOMINALO slowed + reverb") == "NOMINALO")
+        #expect(CoverLookup.cleanTitle("Still Clean #SOUTHNEWS") == "Still Clean")
+        #expect(CoverLookup.fixMojibake("Âëàæíûå Âàòðóøêè") == "Влажные Ватрушки")
+        #expect(CoverLookup.fixMojibake("La Fine équipe Présente") == "La Fine équipe Présente")
+    }
 }

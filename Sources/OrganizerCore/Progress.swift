@@ -28,7 +28,7 @@ public enum StatKey: String, CaseIterable, Sendable {
     case groups, rewritten
     case moved, foldersCreated, foldersRenamed, moveError
     case trashed, trashError
-    case coverAdded, downloadError
+    case coverAdded, artistPhoto, downloadError
     case readError, writeError
 }
 
