@@ -65,9 +65,9 @@ public enum NameParser {
     // MARK: helpers shared with the genre lookup
 
     static let fileSeps = [" - ", " — ", " – ", " -- "]
-    static let feat = RX(#"\s+(?:feat\.?|ft\.?|featuring|при уч\.?|x|vs\.?|&|и|with)\s+|\s*[,;/]\s*"#, caseInsensitive: true)
+    static let feat = RX(#"\s+(?:feat\.?|ft\.?|featuring|при уч\.?|x|х|vs\.?|&|и|with)\s+|\s*[,;/]\s*"#, caseInsensitive: true)
 
-    /// Artist names to search by: full artist and its first part before "feat." etc.
+    /// Artist names to search by: full artist, then each name in it split by "feat.", "&" etc.
     public static func artistCandidates(fileName: String, artist: String?) -> [String] {
         var a = (artist ?? "").nfc.trimmed
         if a.isEmpty {
@@ -77,9 +77,8 @@ public enum NameParser {
             }
         }
         if a.isEmpty { return [] }
-        let first = feat.split(a)[0].trimmed
         var out: [String] = []
-        for x in [a, first] where !x.isEmpty && !out.contains(x) { out.append(x) }
+        for x in [a] + feat.split(a).map(\.trimmed) where !x.isEmpty && !out.contains(x) { out.append(x) }
         return out
     }
 

@@ -174,15 +174,15 @@ public final class CoverLookup: @unchecked Sendable {
         return 1 - Double(a.isEmpty ? b.count : prev[b.count]) / Double(max(a.count, b.count))
     }
 
-    /// Same name up to case, punctuation, transliteration and small typos; one may contain the other
+    /// Same name up to case, punctuation, transliteration and (with `fuzzy`) small typos; one may contain the other
     /// if it is at least half as long ("Boulevard Depo & SP4K", but not "Умри" in "Живи, умри, гори, погасни").
-    static func same(_ a: String, _ b: String) -> Bool {
+    static func same(_ a: String, _ b: String, fuzzy: Bool = true) -> Bool {
         let a = skeleton(a), b = skeleton(b)
         guard !a.isEmpty, !b.isEmpty else { return false }
         if a == b { return true }
         let (short, long) = a.count <= b.count ? (a, b) : (b, a)
         if long.contains(short) && short.count * 2 >= long.count { return true }
-        return short.count >= 5 && similarity(a, b) >= 0.85
+        return fuzzy && short.count >= 5 && similarity(a, b) >= 0.85
     }
 
     typealias Item = (artist: String, title: String, cover: String?)

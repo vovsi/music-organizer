@@ -27,8 +27,10 @@ import Testing
 
     @Test func candidates() {
         #expect(NameParser.artistCandidates(fileName: "x.mp3", artist: "Far East Movement ft. The Cataracs")
-                == ["Far East Movement ft. The Cataracs", "Far East Movement"])
+                == ["Far East Movement ft. The Cataracs", "Far East Movement", "The Cataracs"])
         #expect(NameParser.artistCandidates(fileName: "01 - Kino - Gruppa krovi.mp3", artist: nil) == ["Kino"])
+        #expect(NameParser.artistCandidates(fileName: "x.mp3", artist: "4 Позиции Бруно х akiaura")
+                == ["4 Позиции Бруно х akiaura", "4 Позиции Бруно", "akiaura"])
     }
 }
 
