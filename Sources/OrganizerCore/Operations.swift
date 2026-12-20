@@ -162,6 +162,15 @@ public enum Operations {
             }
             var g = rec.genre
             var src = StatKey.mapped
+            // Override: the online genre wins over the current tag; the usual chain is the fallback.
+            var triedOnline = false
+            if options.online, let lookup, !rec.cands.isEmpty, options.genreOverride.contains(rec.url) {
+                triedOnline = true
+                if let found = await lookup.genre(candidates: rec.cands, title: rec.title, mapper: mapper) {
+                    g = found
+                    src = .online
+                }
+            }
             if g == nil {
                 src = .library
                 for a in rec.cands {
@@ -174,7 +183,7 @@ public enum Operations {
                     }
                 }
             }
-            if g == nil, options.online, let lookup, !rec.cands.isEmpty {
+            if g == nil, !triedOnline, options.online, let lookup, !rec.cands.isEmpty {
                 src = .online
                 g = await lookup.genre(candidates: rec.cands, title: rec.title, mapper: mapper)
             }

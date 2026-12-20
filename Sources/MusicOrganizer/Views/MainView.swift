@@ -96,9 +96,14 @@ struct OperationsForm: View {
     @AppStorage(SettingsKey.excludedFolders) private var excludedRaw = ArtistFolders.defaultExcluded
     @AppStorage(SettingsKey.folderMinTracks) private var minTracks = ArtistFolders.defaultMinTracks
     @AppStorage(SettingsKey.duplicatesExcluded) private var dupExcludedRaw = Duplicates.defaultExcluded
+    @AppStorage(SettingsKey.genreOverride) private var genreOverride = false
+    @AppStorage(SettingsKey.genreOverrideExcluded) private var overrideExcludedRaw = GenreOverrideOptions.defaultExcluded
 
     private var folderSources: Set<String> { FolderToggles.sources(library.folders, excludedRaw: excludedRaw) }
     private var dupSources: Set<String> { FolderToggles.sources(library.folders, excludedRaw: dupExcludedRaw) }
+    private var overrideSources: Set<String> {
+        genreOverride && online ? FolderToggles.sources(library.folders, excludedRaw: overrideExcludedRaw) : []
+    }
 
     private var enabled: [OperationKind] {
         let set = Set(enabledRaw.split(separator: ",").map(String.init))
@@ -129,6 +134,16 @@ struct OperationsForm: View {
                                 Toggle(L("main.fuzzy"), isOn: $fuzzy)
                             case .genres:
                                 Toggle(L("main.online"), isOn: $online)
+                                Group {
+                                    Toggle(L("main.genreOverride"), isOn: $genreOverride)
+                                    if genreOverride {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            FolderToggles(folders: library.folders, excludedRaw: $overrideExcludedRaw)
+                                        }
+                                        .padding(.leading, 20)
+                                    }
+                                }
+                                .disabled(!online)
                                 HStack {
                                     Button(L("main.editGenres")) { openWindow(id: "genres") }
                                     Text(L("genres.count", genres.config.genres.count)).foregroundStyle(.secondary)
@@ -161,7 +176,8 @@ struct OperationsForm: View {
                                                      artists: ArtistNormalizerOptions(transliterate: translit, fuzzy: fuzzy),
                                                      folders: ArtistFolderOptions(root: library.root, sources: folderSources,
                                                                                   minTracks: minTracks),
-                                                     duplicates: DuplicateOptions(root: library.root, sources: dupSources)))
+                                                     duplicates: DuplicateOptions(root: library.root, sources: dupSources),
+                                                     genreOverride: GenreOverrideOptions(root: library.root, sources: overrideSources)))
                 } label: {
                     Label(L("main.start"), systemImage: "play.fill").frame(minWidth: 100)
                 }

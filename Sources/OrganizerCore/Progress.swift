@@ -47,14 +47,35 @@ public struct RunOptions: Sendable {
     public var artists: ArtistNormalizerOptions
     public var folders: ArtistFolderOptions
     public var duplicates: DuplicateOptions
+    /// Folders whose genres are looked up online first, replacing the current tag.
+    public var genreOverride: GenreOverrideOptions
 
     public init(dryRun: Bool, online: Bool, artists: ArtistNormalizerOptions, folders: ArtistFolderOptions = ArtistFolderOptions(),
-                duplicates: DuplicateOptions = DuplicateOptions()) {
+                duplicates: DuplicateOptions = DuplicateOptions(), genreOverride: GenreOverrideOptions = GenreOverrideOptions()) {
         self.dryRun = dryRun
         self.online = online
         self.artists = artists
         self.folders = folders
         self.duplicates = duplicates
+        self.genreOverride = genreOverride
+    }
+}
+
+public struct GenreOverrideOptions: Sendable {
+    public static let defaultExcluded = "albums"
+    /// Library root; empty `sources` = off.
+    public var root: URL?
+    /// Top-level folders of the root ("" = files in the root itself).
+    public var sources: Set<String>
+
+    public init(root: URL? = nil, sources: Set<String> = []) {
+        self.root = root
+        self.sources = sources
+    }
+
+    func contains(_ url: URL) -> Bool {
+        guard let root = root?.standardizedFileURL, !sources.isEmpty else { return false }
+        return ArtistFolders.source(of: url, root: root).map { sources.contains($0) } ?? false
     }
 }
 

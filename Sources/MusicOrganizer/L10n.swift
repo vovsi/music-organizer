@@ -56,6 +56,8 @@ enum Strings {
         "main.cancel": ("Cancel", "Отменить"),
         "main.noneSelected": ("Select at least one operation", "Выберите хотя бы одну операцию"),
         "main.editGenres": ("Edit Genres…", "Редактировать жанры…"),
+        "main.genreOverride": ("Replace genres in the checked folders with the online genre (if not found, the current tag is mapped)",
+                               "Переопределять жанры в отмеченных папках жанром из интернета (если не найден — текущий тег приводится к разрешённым)"),
         "main.online": ("Look up unknown genres online (MusicBrainz, Deezer)", "Искать неизвестные жанры онлайн (MusicBrainz, Deezer)"),
         "main.translit": ("Treat transliterations as one artist (Кино = Kino)", "Считать транслитерацию одним исполнителем (Кино = Kino)"),
         "main.fuzzy": ("Also suggest near matches (typos) — off by default in review", "Также предлагать похожие написания (опечатки) — в проверке выключены"),
